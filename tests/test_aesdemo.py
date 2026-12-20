@@ -91,3 +91,58 @@ def test_gcm_detects_changed_aad():
     sealed = tampering.gcm_encrypt(KEY, b"data", aad=b"v1")
     with pytest.raises(InvalidTag):
         tampering.gcm_decrypt(KEY, sealed, aad=b"v2")
+
+
+@pytest.mark.parametrize("enc", [modes.cbc_encrypt, modes.ctr_encrypt])
+@pytest.mark.parametrize("length", [0, 8, 12, 15, 17, 32])
+def test_cbc_ctr_reject_wrong_iv_or_nonce_length(enc, length):
+    with pytest.raises(ValueError):
+        enc(KEY, b"msg", bytes(length))
+
+
+@pytest.mark.parametrize("length", [0, 8, 11, 13, 16])
+def test_gcm_rejects_wrong_nonce_length(length):
+    with pytest.raises(ValueError):
+        tampering.gcm_encrypt(KEY, b"msg", nonce=bytes(length))
+
+
+def test_explicit_iv_and_nonce_are_used_as_given():
+    # An IV/nonce passed in must end up in the output unchanged, never replaced.
+    assert modes.cbc_encrypt(KEY, b"msg", bytes(16))[:16] == bytes(16)
+    assert modes.ctr_encrypt(KEY, b"msg", bytes(16))[:16] == bytes(16)
+    assert tampering.gcm_encrypt(KEY, b"msg", nonce=bytes(12))[:12] == bytes(12)
+
+
+def test_missing_iv_and_nonce_are_random():
+    assert modes.cbc_encrypt(KEY, b"msg")[:16] != modes.cbc_encrypt(KEY, b"msg")[:16]
+    assert modes.ctr_encrypt(KEY, b"msg")[:16] != modes.ctr_encrypt(KEY, b"msg")[:16]
+    assert tampering.gcm_encrypt(KEY, b"msg")[:12] != tampering.gcm_encrypt(KEY, b"msg")[:12]
+
+
+@pytest.mark.parametrize("length", [0, 15, 16, 31, 33, 47])
+def test_cbc_decrypt_rejects_bad_length(length):
+    with pytest.raises(ValueError):
+        modes.cbc_decrypt(KEY, bytes(length))
+
+
+@pytest.mark.parametrize("length", [0, 1, 15])
+def test_ctr_decrypt_rejects_short_data(length):
+    with pytest.raises(ValueError):
+        modes.ctr_decrypt(KEY, bytes(length))
+
+
+def test_ctr_decrypt_accepts_nonce_only():
+    assert modes.ctr_decrypt(KEY, modes.ctr_encrypt(KEY, b"")) == b""
+
+
+@pytest.mark.parametrize("length", [0, 12, 27])
+def test_gcm_decrypt_rejects_short_data(length):
+    with pytest.raises(ValueError):
+        tampering.gcm_decrypt(KEY, bytes(length))
+
+
+def test_gcm_decrypt_minimum_length_reaches_tag_check():
+    # 28 bytes passes the length check; a wrong tag must still raise InvalidTag.
+    assert tampering.gcm_decrypt(KEY, tampering.gcm_encrypt(KEY, b"")) == b""
+    with pytest.raises(InvalidTag):
+        tampering.gcm_decrypt(KEY, bytes(28))

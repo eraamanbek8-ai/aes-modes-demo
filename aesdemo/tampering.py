@@ -24,14 +24,20 @@ def ctr_bit_flip(data: bytes, offset: int, old: bytes, new: bytes) -> bytes:
     return data[:start] + patched + data[start + len(old):]
 
 
-def gcm_encrypt(key: bytes, plaintext: bytes, aad: bytes = b"") -> bytes:
+def gcm_encrypt(key: bytes, plaintext: bytes, aad: bytes = b"",
+                nonce: bytes | None = None) -> bytes:
     """Returns nonce || ciphertext || 16-byte tag."""
-    nonce = os.urandom(12)  # 96-bit nonce, never reuse with the same key
+    if nonce is None:
+        nonce = os.urandom(12)  # 96-bit nonce, never reuse with the same key
+    if len(nonce) != 12:
+        raise ValueError("GCM nonce must be 12 bytes")
     return nonce + AESGCM(key).encrypt(nonce, plaintext, aad)
 
 
 def gcm_decrypt(key: bytes, data: bytes, aad: bytes = b"") -> bytes:
     """Raises cryptography.exceptions.InvalidTag if anything was changed."""
+    if len(data) < 28:
+        raise ValueError("GCM data must be at least a 12-byte nonce plus a 16-byte tag")
     return AESGCM(key).decrypt(data[:12], data[12:], aad)
 
 

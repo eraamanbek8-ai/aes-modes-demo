@@ -26,22 +26,32 @@ def ecb_decrypt(key: bytes, ciphertext: bytes) -> bytes:
 
 def cbc_encrypt(key: bytes, plaintext: bytes, iv: bytes | None = None) -> bytes:
     """Returns IV || ciphertext. A fresh random IV for every message."""
-    iv = iv or os.urandom(16)
+    if iv is None:
+        iv = os.urandom(16)
+    if len(iv) != 16:
+        raise ValueError("CBC IV must be 16 bytes")
     return iv + _run(Cipher(algorithms.AES(key), modes.CBC(iv)), pkcs7_pad(plaintext), True)
 
 
 def cbc_decrypt(key: bytes, data: bytes) -> bytes:
+    if len(data) < 32 or len(data) % 16 != 0:
+        raise ValueError("CBC data must be a 16-byte IV plus a non-empty multiple of 16 bytes")
     iv, body = data[:16], data[16:]
     return pkcs7_unpad(_run(Cipher(algorithms.AES(key), modes.CBC(iv)), body, False))
 
 
 def ctr_encrypt(key: bytes, plaintext: bytes, nonce: bytes | None = None) -> bytes:
     """Returns nonce || ciphertext. CTR is a stream cipher: no padding needed."""
-    nonce = nonce or os.urandom(16)
+    if nonce is None:
+        nonce = os.urandom(16)
+    if len(nonce) != 16:
+        raise ValueError("CTR nonce must be 16 bytes")
     return nonce + _run(Cipher(algorithms.AES(key), modes.CTR(nonce)), plaintext, True)
 
 
 def ctr_decrypt(key: bytes, data: bytes) -> bytes:
+    if len(data) < 16:
+        raise ValueError("CTR data must start with a 16-byte nonce")
     nonce, body = data[:16], data[16:]
     return _run(Cipher(algorithms.AES(key), modes.CTR(nonce)), body, False)
 
