@@ -78,6 +78,10 @@ aes-modes-demo/
 * NIST SP 800-38D, *Galois/Counter Mode (GCM) and GMAC*
 * `cryptography` library documentation: https://cryptography.io/
 
+## How this was built
+
+Developed with AI assistance (Claude). Problem choice, design decisions, review of every change and testing were done by me.
+
 ## License
 
 MIT – see [LICENSE](LICENSE).
