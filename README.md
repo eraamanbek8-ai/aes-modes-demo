@@ -32,7 +32,7 @@ source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 
 python run_demos.py                # prints every demo, saves figures/ecb_vs_cbc.png
-python -m pytest                   # 22 tests, including the FIPS-197 AES test vector
+python -m pytest                   # 55 tests, including the FIPS-197 AES test vector
 ```
 
 Example output:
